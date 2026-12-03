@@ -2,23 +2,30 @@
 
 A lightweight teacher productivity toolkit built as a static site for Cloudflare Pages.
 
-## Included tools
-- Group Maker
-- Random Picker
-- Seating Chart
-- Grade Calculator
-- Lesson Timer
-- Rubric Builder
-- Noise Meter (optional local microphone; no recording)
-- Exit Tickets
+## Teacher tools
+
+- Group Maker — distribute students into balanced groups.
+- Random Picker — choose a student at random.
+- Seating Chart — create a simple shuffled classroom layout.
+- Grade Calculator — calculate percentage and letter grades.
+- Lesson Timer — run a classroom activity countdown.
+- Rubric Builder — create and copy a four-level rubric.
+- Noise Meter — optional local microphone-based voice-level visualizer; no audio is recorded.
+- Exit Tickets — generate reflection and understanding-check prompts.
+- Attendance Tracker — mark present, absent, late, or excused.
+- Class List — save a reusable roster locally on the current device.
+- Daily Planner — format a schedule of classroom activities.
+
+## Privacy
+
+Pencilmark is a static frontend. Student names and classroom information are processed in the browser. The Class List tool stores its roster in local browser storage on the device; it is not uploaded to a Pencilmark server. Microphone access is optional and audio is analyzed locally, never recorded or transmitted.
 
 ## Deploy to Cloudflare Pages
-Connect this GitHub repository to Cloudflare Pages. Use:
+
+Connect this GitHub repository to Cloudflare Pages:
 - Production branch: `main`
 - Framework preset: `None`
 - Build command: leave blank
-- Build output directory: `/` (root)
+- Build output directory: `/` (repository root)
 
-Then add the custom domain `pencilmark.xyz` in the Pages project settings. Ensure the domain is active in the same Cloudflare account and DNS is managed there.
-
-This is a static frontend; no account system or student data storage is required for the included tools. Student names entered into tools are processed in the browser and are not sent to a server.
+Add `pencilmark.xyz` as a custom domain in the Pages project settings. DNS for the domain must be managed by the same Cloudflare account.
