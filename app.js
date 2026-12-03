@@ -61,7 +61,7 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && 
 
 const toolTitles = {
   groups:'Group Maker', picker:'Random Picker', seating:'Seating Chart', grades:'Grade Calculator',
-  timer:'Lesson Timer', rubric:'Rubric Builder', noise:'Noise Meter', exit:'Exit Tickets', reading:'Reading Time Estimator', objective:'Learning Objective Builder', subplan:'Substitute Plan Builder',
+  timer:'Lesson Timer', rubric:'Rubric Builder', noise:'Noise Meter', exit:'Exit Tickets', reading:'Reading Time Estimator', objective:'Learning Objective Builder', subplan:'Substitute Plan Builder', lessonplan:'Lesson Plan Builder', worksheet:'Worksheet Maker', quiz:'Quiz Builder', flashcards:'Flashcard Creator', parent:'Parent Message Builder', behavior:'Behavior Notes', progress:'Progress Snapshot', vocab:'Vocabulary Builder',
   attendance:'Attendance Tracker', roster:'Class List', schedule:'Daily Planner'
 };
 const tools = {
@@ -79,6 +79,15 @@ const tools = {
   ,reading: () => '<p class="muted">Estimate silent reading time using a passage word count and an approximate reading pace.</p>'+field('WORD COUNT','readingWords','500','number')+field('READING PACE · WORDS PER MINUTE','readingPace','150','number')+'<button class="tool-action" id="estimateReading">Estimate time</button><div id="readingResult" aria-live="polite"></div>',
   objective: () => '<p class="muted">Build a measurable objective with a clear action and evidence of learning.</p>'+field('GRADE OR COURSE','objectiveGrade','Grade 5')+field('TOPIC','objectiveTopic','Equivalent fractions')+'<div class="field"><label for="objectiveVerb">ACTION</label><select id="objectiveVerb"><option>identify</option><option>explain</option><option>compare</option><option>solve</option><option>create</option><option>analyze</option></select></div>'+field('SUCCESS CRITERION','objectiveMeasure','with at least 4 out of 5 correct')+'<button class="tool-action" id="buildObjective">Build objective</button><div id="objectiveResult" aria-live="polite"></div>',
   subplan: () => '<p class="muted">Create a clear substitute handoff with the essentials for the day.</p>'+field('TEACHER NAME','subTeacher','')+field('DATE','subDate','')+field('CLASS / ROOM','subClass','')+'<div class="field"><label for="subSchedule">SCHEDULE AND ACTIVITIES</label><textarea id="subSchedule" placeholder="8:30 — Arrival and morning work&#10;9:00 — Reading lesson"></textarea></div><div class="field"><label for="subNotes">IMPORTANT NOTES</label><textarea id="subNotes" placeholder="Attendance, routines, student support, dismissal…"></textarea></div><button class="tool-action" id="buildSubplan">Create substitute plan</button><div id="subplanResult" aria-live="polite"></div>'
+  ,lessonplan: () => '<p class="tool-intro">Build a practical lesson outline you can adjust to your classroom. This planner creates a starting draft from the details you enter.</p>'+field('LESSON TOPIC','lpTopic','e.g. ecosystems')+field('GRADE / COURSE','lpGrade','e.g. Grade 5')+field('LEARNING GOAL','lpGoal','What should students understand or be able to do?')+'<div class="field"><label for="lpMinutes">LESSON LENGTH</label><select id="lpMinutes"><option>30</option><option selected>45</option><option>60</option><option>90</option></select></div><div class="field"><label for="lpMaterials">MATERIALS</label><textarea id="lpMaterials" placeholder="Textbook, slides, manipulatives..."></textarea></div><button class="tool-action" id="generateLesson">Build lesson plan</button><div id="lessonResult" aria-live="polite"></div>',
+  worksheet: () => '<p class="tool-intro">Create a printable practice sheet with a mix of question prompts. Review and edit the generated questions before sharing.</p>'+field('SUBJECT / TOPIC','wsTopic','e.g. multiplication')+field('GRADE LEVEL','wsGrade','e.g. Grade 4')+'<div class="field"><label for="wsCount">NUMBER OF QUESTIONS</label><select id="wsCount"><option>5</option><option selected>8</option><option>10</option><option>12</option></select></div><div class="field"><label for="wsType">QUESTION STYLE</label><select id="wsType"><option value="mixed">Mixed practice</option><option value="short">Short response</option><option value="reflection">Explain your thinking</option></select></div><button class="tool-action" id="generateWorksheet">Create worksheet</button><div id="worksheetResult" aria-live="polite"></div>',
+  quiz: () => '<p class="tool-intro">Draft a short quiz outline and answer-key template. Add or revise correct answers before using it for assessment.</p>'+field('TOPIC','quizTopic','e.g. the water cycle')+'<div class="field"><label for="quizCount">NUMBER OF QUESTIONS</label><select id="quizCount"><option>5</option><option selected>8</option><option>10</option></select></div><div class="field"><label for="quizLevel">QUESTION LEVEL</label><select id="quizLevel"><option>Recall</option><option selected>Understanding</option><option>Application</option></select></div><button class="tool-action" id="generateQuiz">Create quiz outline</button><div id="quizResult" aria-live="polite"></div>',
+  flashcards: () => '<p class="tool-intro">Enter one term and definition per line, separated by a dash. Pencilmark will format them into a printable study set.</p><div class="field"><label for="flashItems">TERMS AND DEFINITIONS</label><textarea id="flashItems" placeholder="Photosynthesis — How plants use light to make food&#10;Erosion — The movement of rock and soil"></textarea></div><button class="tool-action" id="generateFlashcards">Create flashcards</button><div id="flashResult" aria-live="polite"></div>',
+  parent: () => '<p class="tool-intro">Prepare a warm, clear family message. Keep it factual, respectful, and focused on a helpful next step.</p>'+field('MESSAGE PURPOSE','parentPurpose','e.g. celebrate progress, share an update')+field('STUDENT FIRST NAME (OPTIONAL)','parentName','')+'<div class="field"><label for="parentDetails">KEY DETAILS</label><textarea id="parentDetails" placeholder="What would you like the family to know?"></textarea></div>'+field('NEXT STEP / REQUEST (OPTIONAL)','parentNext','')+'<button class="tool-action" id="generateParent">Draft message</button><div id="parentResult" aria-live="polite"></div>',
+  behavior: () => '<p class="tool-intro">Keep classroom notes neutral and specific. Record observable events rather than assumptions or labels.</p>'+field('DATE','behaviorDate','','date')+field('STUDENT / GROUP LABEL','behaviorStudent','Use initials or a classroom-safe identifier')+'<div class="field"><label for="behaviorObservation">OBSERVATION · WHAT HAPPENED?</label><textarea id="behaviorObservation" placeholder="Describe the observable action and context..."></textarea></div><div class="field"><label for="behaviorResponse">RESPONSE / SUPPORT PROVIDED</label><textarea id="behaviorResponse" placeholder="What support or redirection was offered?"></textarea></div>'+field('FOLLOW-UP','behaviorFollowup','e.g. check in tomorrow')+'<button class="tool-action" id="generateBehavior">Format note</button><div id="behaviorResult" aria-live="polite"></div>',
+  progress: () => '<p class="tool-intro">Get a quick class or individual progress snapshot from scores you enter. This stays in your browser and is not a permanent gradebook.</p>'+field('LEARNER / GROUP LABEL','progressName','e.g. Period 2 or Student initials')+'<div class="field"><label for="progressScores">ASSESSMENT SCORES · ONE PER LINE (EARNED / POSSIBLE)</label><textarea id="progressScores" placeholder="8/10&#10;15/20&#10;18/20"></textarea></div>'+field('NEXT SKILL TO PRACTICE','progressNext','e.g. showing work for multi-step problems')+'<button class="tool-action" id="generateProgress">Create snapshot</button><div id="progressResult" aria-live="polite"></div>',
+  vocab: () => '<p class="tool-intro">Create a study list from vocabulary terms. Add a term per line; use a dash to include your own definition. Missing definitions become student-friendly writing prompts.</p>'+field('SUBJECT / UNIT','vocabTopic','e.g. weather and climate')+'<div class="field"><label for="vocabTerms">TERMS · ONE PER LINE</label><textarea id="vocabTerms" placeholder="Climate — Usual weather patterns over time&#10;Precipitation&#10;Humidity"></textarea></div><button class="tool-action" id="generateVocab">Build vocabulary list</button><div id="vocabResult" aria-live="polite"></div>'
+
 };
 
 function openTool(name) {
@@ -331,3 +340,62 @@ function renderResources(){const target=$('#resourceList');if(!target)return;con
 renderResources();
 $('#saveResource')?.addEventListener('click',()=>{const title=$('#resourceTitle').value.trim();const body=$('#resourceBody').value.trim();if(!title||!body)return;const list=readStore('resources');list.unshift({title,body});writeStore('resources',list);$('#resourceTitle').value='';$('#resourceBody').value='';renderResources();});
 document.addEventListener('click',event=>{if(event.target.matches('[data-resource-remove]')){const list=readStore('resources');list.splice(Number(event.target.dataset.resourceRemove),1);writeStore('resources',list);renderResources();}});
+
+
+document.addEventListener('click', (event) => {
+  const id = event.target.id;
+  const output = (target, title, text) => {
+    const safe = escapeHTML(text).replace(/\n/g,'<br>');
+    show(target, result('<div class="output-heading">'+escapeHTML(title)+'</div><div class="generated-copy">'+safe+'</div><div class="output-actions"><button class="tool-action secondary" data-copy-output="'+target+'">Copy</button><button class="tool-action secondary" onclick="window.print()">Print</button></div>'));
+    const copyButton = $('#'+target+' [data-copy-output]');
+    if (copyButton) copyButton.dataset.copy = text;
+  };
+  if (id === 'generateLesson') {
+    const topic=$('#lpTopic').value.trim(), grade=$('#lpGrade').value.trim(), goal=$('#lpGoal').value.trim(), mins=Number($('#lpMinutes').value), materials=$('#lpMaterials').value.trim()||'Materials selected by the teacher';
+    if(!topic||!grade||!goal)return show('lessonResult',result('Add a topic, grade or course, and learning goal.'));
+    const segments=[['Warm-up',Math.round(mins*.1),'Connect to prior learning and introduce a question about '+topic+'.'],['Mini lesson',Math.round(mins*.2),'Model the key idea. Check for understanding before independent work.'],['Guided practice',Math.round(mins*.3),'Work through examples together. Invite students to explain their reasoning.'],['Independent / collaborative practice',Math.round(mins*.3),'Students practice the learning goal: '+goal],['Exit check',mins-Math.round(mins*.1)-Math.round(mins*.2)-Math.round(mins*.3)-Math.round(mins*.3),'Use a short response or example to check understanding.']];
+    output('lessonResult','Lesson plan', 'LESSON: '+topic+'\nGRADE / COURSE: '+grade+'\nLEARNING GOAL: '+goal+'\nLENGTH: '+mins+' minutes\nMATERIALS: '+materials+'\n\n'+segments.map(x=>x[0]+' · '+x[1]+' min\n'+x[2]).join('\n\n'));
+  }
+  if (id === 'generateWorksheet') {
+    const topic=$('#wsTopic').value.trim(),grade=$('#wsGrade').value.trim(),count=Number($('#wsCount').value),type=$('#wsType').value;
+    if(!topic||!grade)return show('worksheetResult',result('Add a topic and grade level.'));
+    const prompts=Array.from({length:count},(_,i)=> type==='short'?'Explain '+(i+1)+': one important idea about '+topic+'.':type==='reflection'?'Show your thinking: how would you explain or use '+topic+'?':(['What do you already know about '+topic+'?','Give an example of '+topic+'.','Explain one important idea about '+topic+'.','How would you solve a problem involving '+topic+'?','What is a common mistake to avoid with '+topic+'?'][i%5]));
+    output('worksheetResult','Practice worksheet','NAME: __________________________    DATE: ______________\n\nTOPIC: '+topic+' · '+grade+'\n\n'+prompts.map((q,i)=>(i+1)+'. '+q+'\n\n__________________________________________________').join('\n\n'));
+  }
+  if (id === 'generateQuiz') {
+    const topic=$('#quizTopic').value.trim(),count=Number($('#quizCount').value),level=$('#quizLevel').value;
+    if(!topic)return show('quizResult',result('Add a topic first.'));
+    const qs=Array.from({length:count},(_,i)=>(i+1)+'. '+['Define or describe one key idea about ','Explain how two ideas related to ','Give an example that demonstrates ','What evidence would help you support a claim about ','Apply what you know to a new situation involving '][i%5]+topic+'.\nAnswer: __________________________________');
+    output('quizResult','Quiz draft','TOPIC: '+topic+'\nLEVEL: '+level+'\n\n'+qs.join('\n\n')+'\n\nTEACHER ANSWER KEY\nAdd and verify the correct answer for each question before assigning.');
+  }
+  if (id === 'generateFlashcards') {
+    const lines=$('#flashItems').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(!lines.length)return show('flashResult',result('Add at least one term and definition.'));
+    const cards=lines.map((line,i)=>{const parts=line.split(/\s+[—–-]\s+/);return (i+1)+'. '+parts[0]+'\n   '+(parts.slice(1).join(' — ')||'Write the definition here: __________________');});
+    output('flashResult','Flashcard study set',cards.join('\n\n'));
+  }
+  if (id === 'generateParent') {
+    const purpose=$('#parentPurpose').value.trim(),name=$('#parentName').value.trim(),details=$('#parentDetails').value.trim(),next=$('#parentNext').value.trim();
+    if(!purpose||!details)return show('parentResult',result('Add the message purpose and key details.'));
+    output('parentResult','Family message draft','Hello'+(name?' '+name+'’s family':'')+',\n\nI’m reaching out to '+purpose.toLowerCase()+'. '+details+'\n\n'+(next?next+'\n\n':'')+'Thank you for your partnership,\n[Teacher name]');
+  }
+  if (id === 'generateBehavior') {
+    const date=$('#behaviorDate').value,student=$('#behaviorStudent').value.trim(),obs=$('#behaviorObservation').value.trim(),response=$('#behaviorResponse').value.trim(),follow=$('#behaviorFollowup').value.trim();
+    if(!obs)return show('behaviorResult',result('Add an objective observation first.'));
+    output('behaviorResult','Classroom observation note','DATE: '+(date||'Not specified')+'\nSTUDENT / GROUP: '+(student||'Not specified')+'\n\nOBSERVATION\n'+obs+'\n\nSUPPORT PROVIDED\n'+(response||'Not recorded')+'\n\nFOLLOW-UP\n'+(follow||'None specified'));
+  }
+  if (id === 'generateProgress') {
+    const scores=$('#progressScores').value.split('\n').map(x=>x.trim()).filter(Boolean),name=$('#progressName').value.trim(),next=$('#progressNext').value.trim();
+    if(!scores.length)return show('progressResult',result('Enter scores such as 8/10, one per line.'));
+    const parsed=scores.map(x=>{const m=x.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);return m?{earned:Number(m[1]),possible:Number(m[2]),raw:x}:null;});
+    if(parsed.some(x=>!x||x.possible<=0||x.earned<0||x.earned>x.possible))return show('progressResult',result('Check the score format. Use earned/possible, and make sure earned does not exceed possible.'));
+    const earned=parsed.reduce((a,x)=>a+x.earned,0),possible=parsed.reduce((a,x)=>a+x.possible,0),pct=earned/possible*100;
+    output('progressResult','Progress snapshot',(name||'Class progress')+'\nAssessments: '+scores.length+'\nCombined points: '+earned+' / '+possible+'\nCombined percentage: '+pct.toFixed(1)+'%\n\nNEXT STEP\n'+(next||'Review recent work and identify one skill to reinforce.'));
+  }
+  if (id === 'generateVocab') {
+    const terms=$('#vocabTerms').value.split('\n').map(x=>x.trim()).filter(Boolean),topic=$('#vocabTopic').value.trim();
+    if(!terms.length)return show('vocabResult',result('Add at least one vocabulary term.'));
+    output('vocabResult','Vocabulary study list',(topic?'UNIT: '+topic+'\n\n':'')+terms.map((line,i)=>{const p=line.split(/\s+[—–-]\s+/);return (i+1)+'. '+p[0]+'\n   '+(p.slice(1).join(' — ')||'Student-friendly definition: ______________________________')+'\n   Example or illustration: ______________________________';}).join('\n\n'));
+  }
+  if (event.target.matches('[data-copy-output]')) copyText(event.target.dataset.copy,event.target.dataset.copyOutput);
+});
