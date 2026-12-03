@@ -61,7 +61,7 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && 
 
 const toolTitles = {
   groups:'Group Maker', picker:'Random Picker', seating:'Seating Chart', grades:'Grade Calculator',
-  timer:'Lesson Timer', rubric:'Rubric Builder', noise:'Noise Meter', exit:'Exit Tickets',
+  timer:'Lesson Timer', rubric:'Rubric Builder', noise:'Noise Meter', exit:'Exit Tickets', reading:'Reading Time Estimator', objective:'Learning Objective Builder', subplan:'Substitute Plan Builder',
   attendance:'Attendance Tracker', roster:'Class List', schedule:'Daily Planner'
 };
 const tools = {
@@ -76,6 +76,9 @@ const tools = {
   attendance: () => '<p class="muted">Mark attendance and copy a quick class summary. This list stays in this browser session only.</p><div class="field"><label for="attendanceNames">CLASS LIST · ONE NAME PER LINE</label><textarea id="attendanceNames" placeholder="Avery&#10;Jordan&#10;Taylor&#10;Morgan"></textarea></div><button class="tool-action" id="loadAttendance">Load class list</button><div id="attendanceList"></div><div id="attendanceSummary" aria-live="polite"></div>',
   roster: () => '<p class="muted">Keep a handy class list in this browser. You can add names, remove them, and copy the roster.</p><div class="field"><label for="rosterInput">ADD STUDENTS · ONE NAME PER LINE</label><textarea id="rosterInput" placeholder="Avery&#10;Jordan&#10;Taylor"></textarea></div><button class="tool-action" id="saveRoster">Save class list on this device</button><div id="rosterResult" aria-live="polite"></div>',
   schedule: () => '<p class="muted">Sketch out a classroom day with time blocks and activities. Copy the finished plan when you are done.</p><div class="field"><label for="scheduleDate">DATE</label><input id="scheduleDate" type="date"></div><div class="field"><label for="scheduleItems">ACTIVITIES · ONE PER LINE (TIME — ACTIVITY)</label><textarea id="scheduleItems" placeholder="8:30 — Morning meeting&#10;9:00 — Reading groups&#10;10:15 — Math workshop&#10;11:30 — Lunch"></textarea></div><button class="tool-action" id="buildSchedule">Format daily plan</button><div id="scheduleResult" aria-live="polite"></div>'
+  ,reading: () => '<p class="muted">Estimate silent reading time using a passage word count and an approximate reading pace.</p>'+field('WORD COUNT','readingWords','500','number')+field('READING PACE · WORDS PER MINUTE','readingPace','150','number')+'<button class="tool-action" id="estimateReading">Estimate time</button><div id="readingResult" aria-live="polite"></div>',
+  objective: () => '<p class="muted">Build a measurable objective with a clear action and evidence of learning.</p>'+field('GRADE OR COURSE','objectiveGrade','Grade 5')+field('TOPIC','objectiveTopic','Equivalent fractions')+'<div class="field"><label for="objectiveVerb">ACTION</label><select id="objectiveVerb"><option>identify</option><option>explain</option><option>compare</option><option>solve</option><option>create</option><option>analyze</option></select></div>'+field('SUCCESS CRITERION','objectiveMeasure','with at least 4 out of 5 correct')+'<button class="tool-action" id="buildObjective">Build objective</button><div id="objectiveResult" aria-live="polite"></div>',
+  subplan: () => '<p class="muted">Create a clear substitute handoff with the essentials for the day.</p>'+field('TEACHER NAME','subTeacher','')+field('DATE','subDate','')+field('CLASS / ROOM','subClass','')+'<div class="field"><label for="subSchedule">SCHEDULE AND ACTIVITIES</label><textarea id="subSchedule" placeholder="8:30 — Arrival and morning work&#10;9:00 — Reading lesson"></textarea></div><div class="field"><label for="subNotes">IMPORTANT NOTES</label><textarea id="subNotes" placeholder="Attendance, routines, student support, dismissal…"></textarea></div><button class="tool-action" id="buildSubplan">Create substitute plan</button><div id="subplanResult" aria-live="polite"></div>'
 };
 
 function openTool(name) {
@@ -151,6 +154,23 @@ document.addEventListener('click', (event) => {
   if (id === 'loadAttendance') loadAttendance();
   if (id === 'saveRoster') saveRoster();
   if (id === 'buildSchedule') buildSchedule();
+  if (id === 'estimateReading') {
+    const words=Number($('#readingWords').value), pace=Number($('#readingPace').value);
+    if(!Number.isFinite(words)||words<=0||!Number.isFinite(pace)||pace<=0)return show('readingResult',result('Enter a word count and reading pace greater than zero.'));
+    const mins=words/pace;const label=mins<1?Math.max(1,Math.round(mins*60))+' seconds':Math.floor(mins)+' min '+Math.round((mins%1)*60)+' sec';
+    show('readingResult',result('<b style="font-size:26px">'+label+'</b><br>Estimated time at '+pace+' words per minute.'));
+  }
+  if (id === 'buildObjective') {
+    const grade=$('#objectiveGrade').value.trim()||'Students',topic=$('#objectiveTopic').value.trim()||'the topic',verb=$('#objectiveVerb').value,measure=$('#objectiveMeasure').value.trim()||'with evidence of understanding';
+    const objective='By the end of the lesson, '+grade+' will be able to '+verb+' '+topic+' '+measure+'.';
+    show('objectiveResult',result(escapeHTML(objective))+'<button class="tool-action secondary" id="copyObjective">Copy objective</button>');$('#copyObjective').dataset.copy=objective;
+  }
+  if (id === 'copyObjective') copyText(event.target.dataset.copy,'objectiveResult');
+  if (id === 'buildSubplan') {
+    const plan='SUBSTITUTE PLAN\\n'+($('#subTeacher').value||'Teacher')+' · '+($('#subDate').value||'Date not set')+' · '+($('#subClass').value||'Class / room not set')+'\\n\\nSCHEDULE\\n'+($('#subSchedule').value||'No schedule added.')+'\\n\\nIMPORTANT NOTES\\n'+($('#subNotes').value||'No additional notes.');
+    show('subplanResult',result('<b>Substitute plan ready</b><br>'+escapeHTML(plan).replace(/\\n/g,'<br>'))+'<button class="tool-action secondary" id="copySubplan">Copy plan</button>');$('#copySubplan').dataset.copy=plan;
+  }
+  if (id === 'copySubplan') copyText(event.target.dataset.copy,'subplanResult');
 });
 
 function initTimer() {
