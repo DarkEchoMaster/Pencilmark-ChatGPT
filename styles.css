@@ -71,3 +71,98 @@
 .paper-star,.scribble{font-size:0}.paper-star:after{content:"";display:block;width:8px;height:8px;border:1px solid #9ab19c;transform:rotate(45deg)}
 .scribble{width:17px;height:17px;border:1px solid #9bb29d;border-radius:50%}
 .note-icon{font-size:0}.note-icon:after{content:"";width:9px;height:9px;border:1px solid #54765a;border-radius:2px;transform:rotate(45deg)}
+
+
+/* Pencilmark — brighter, playful classroom palette */
+:root{
+  --ink:#263247;
+  --muted:#68758a;
+  --green:#416c55;
+  --green2:#e6f3e9;
+  --paper:#ffffff;
+  --line:#e9edf3;
+  --white:#ffffff;
+}
+body{background:#fff;color:var(--ink)}
+.topbar{background:#fff;border-bottom-color:#edf0f4}
+.brand-mark{background:#426f58;border-radius:11px;box-shadow:0 5px 14px #426f5820}
+.nav{color:#68758a}
+.top-cta{border-color:#c7d8cb}
+.hero{
+ background:
+ radial-gradient(ellipse at 83% 26%,#fff0d9 0,transparent 25%),
+ radial-gradient(ellipse at 75% 76%,#e8f1ff 0,transparent 31%),
+ radial-gradient(ellipse at 12% 92%,#e8f7ed 0,transparent 28%),
+ #fff;
+}
+.eyebrow,.section-kicker{color:#64806e}
+.eyebrow-dot{background:#f1a85b;box-shadow:0 0 0 5px #fff0df}
+.hero h1 em,h2 em{color:#477b5d}
+.hero-lede{color:#68758a}
+.primary-btn,.dash-primary,.tool-action{background:#47785b}
+.primary-btn:hover,.dash-primary:hover,.tool-action:hover{background:#315d43}
+.hero-art .paper-shadow{background:#f9e9d9}
+.paper{background:#fff;border-color:#f0eee9;box-shadow:0 22px 65px #40516b18}
+.paper-title{color:#3e624c}
+.paper-star:after{border-color:#e2a15b}
+.task:nth-of-type(2) .check{background:#fff0d9;color:#b57a35}
+.task:nth-of-type(3) .check{background:#e9e4fb;color:#7867aa}
+.task:nth-of-type(4) .check{background:#e3f1fa;color:#5b88a4}
+.floating-note{box-shadow:0 14px 36px #344b3614}
+.note-icon{background:#fff0dd;color:#b77c3f}
+.scribble{border-color:#e9b56e}
+.intro{background:#fff}
+.tools-section{background:#fff}
+.section-head h2,.intro h2,.closing h2{color:#263247}
+.tool-search{border-color:#cbd8ce;color:#78907d}
+.filter-row{border-color:#edf0f4}
+.filter{color:#7a8494}
+.filter.active{color:#47785b;border-color:#47785b}
+.filter span{background:#edf4ee;color:#56765e}
+.tool-card{background:#fff;border:1px solid #e9edf3;border-radius:12px;box-shadow:0 3px 12px #344b3606}
+.tool-card:hover{border-color:#c8dacb;box-shadow:0 14px 32px #344b3612}
+.tool-icon{border-radius:12px}
+.tool-card>b{color:#2e3a4f}
+.tool-card p{color:#758196}
+.card-link{color:#47785b}
+.quote-band{background:linear-gradient(110deg,#f0f7f1 0%,#f4f1fc 52%,#fff5e9 100%)}
+.quote-mark{color:#d39a5b}
+.quote-band blockquote{color:#344b3b}
+.closing{background:#fff}
+footer{background:#fff;border-color:#edf0f4}
+.modal{background:#fff;border-radius:14px}
+.close-modal{background:#f1f4f8}
+.field label{color:#4e5b70}
+.field input,.field textarea,.field select{border-color:#e1e7ef;border-radius:8px}
+.result{background:#edf6ef;color:#3e6549;border-radius:9px}
+.timer-display{color:#47785b}
+.meter{background:#edf1f5}.meter-fill{background:#70a982}
+.dashboard-section{background:#fff}
+.dashboard-heading h2 em{color:#47785b}
+.dashboard-shell{border:1px solid #e8edf3;border-radius:15px;overflow:hidden;box-shadow:0 20px 55px #33445d0d}
+.dashboard-sidebar{background:#fbfcfe;border-color:#edf0f4}
+.dash-tab{border-radius:8px}
+.dash-tab:hover,.dash-tab.active{background:#eaf4ec;color:#3e704f}
+.sidebar-note{background:#fff2e3;border-radius:9px}
+.sidebar-note b{color:#8c6335}
+.widget{border-color:#e9edf3;border-radius:12px;box-shadow:0 3px 14px #344b3605}
+.widget:nth-child(2){background:linear-gradient(145deg,#fff 0%,#f5f0ff 100%)}
+.widget:nth-child(3){background:linear-gradient(145deg,#fff 0%,#fff5e8 100%)}
+.widget:nth-child(4){background:linear-gradient(145deg,#fff 0%,#eef7f1 100%)}
+.widget-mark{color:#d29b61}
+.task-form input{border-color:#e2e8ef;border-radius:7px}
+.task-form button{background:#eaf4ec;color:#47785b;border-radius:7px}
+.quick-symbol{border-radius:9px}
+.quick-links button{background:transparent}
+.week-day{background:#f2f5fa;border-radius:7px}
+.week-day:nth-child(2n){background:#f5f0fc}
+.week-day.today{background:#e5f3e8;outline:1px solid #c8dfcd}
+.dashboard-tool-grid .tool-card{min-height:215px}
+.planner-widget{border-radius:12px}
+.saved-entry{background:#f8fafc;border:1px solid #e9edf3;border-radius:9px}
+.dash-primary{border-radius:8px}
+@media(max-width:620px){
+ .nav.open{background:#fff}
+ .hero{background:radial-gradient(ellipse at 80% 10%,#fff0dc 0,transparent 33%),radial-gradient(ellipse at 10% 90%,#e9f6ed 0,transparent 34%),#fff}
+ .dashboard-sidebar{background:#fbfcfe}
+}
