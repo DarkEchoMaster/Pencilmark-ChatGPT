@@ -1,30 +1,260 @@
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-$('#year').textContent=new Date().getFullYear();
-const search=$('#toolSearch'),cards=$$('.tool-card'),filters=$$('.filter');let category='all';
-function filterTools(){const q=search.value.toLowerCase();let n=0;cards.forEach(c=>{const ok=(category==='all'||c.dataset.category===category)&&c.innerText.toLowerCase().includes(q);c.hidden=!ok;if(ok)n++});$('.no-results').hidden=n>0}
-search.addEventListener('input',filterTools);filters.forEach(b=>b.addEventListener('click',()=>{filters.forEach(x=>x.classList.toggle('active',x===b));category=b.dataset.filter;filterTools()}));
-const nav=$('.nav'),menu=$('.menu-toggle');menu.addEventListener('click',()=>{nav.classList.toggle('open');menu.setAttribute('aria-expanded',nav.classList.contains('open'))});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
-const modal=$('#modal'),content=$('#modalContent');function openTool(name){const titles={groups:'Group Maker',picker:'Random Picker',seating:'Seating Chart',grades:'Grade Calculator',timer:'Lesson Timer',rubric:'Rubric Builder',noise:'Noise Meter',exit:'Exit Tickets'};$('#modalTitle').textContent=titles[name];content.innerHTML=tools[name]();modal.hidden=false;document.body.style.overflow='hidden';if(name==='timer')initTimer();if(name==='noise')initNoise()}
-function closeModal(){modal.hidden=true;document.body.style.overflow=''}$('.close-modal').onclick=closeModal;modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});cards.forEach(c=>c.addEventListener('click',()=>openTool(c.dataset.tool)));
-const tools={
-groups:()=>`<p class="muted">Add student names, choose how many groups you need, and make balanced random groups.</p><div class="field"><label>STUDENT NAMES (ONE PER LINE)</label><textarea id="names" class="student-list" placeholder="Avery&#10;Jordan&#10;Taylor&#10;Morgan"></textarea></div><div class="field"><label>NUMBER OF GROUPS</label><input id="groupCount" type="number" min="1" max="30" value="4"></div><button class="tool-action" id="makeGroups">Make groups</button><div id="groupResult"></div>`,
-picker:()=>`<p class="muted">Paste your class list and let Pencilmark make the next pick.</p><div class="field"><label>STUDENT NAMES</label><textarea id="names" placeholder="Avery&#10;Jordan&#10;Taylor&#10;Morgan"></textarea></div><button class="tool-action" id="pick">Pick someone</button><div id="pickResult"></div>`,
-seating:()=>`<p class="muted">Create a quick seating layout. Add names separated by commas.</p><div class="field"><label>STUDENT NAMES</label><textarea id="names" placeholder="Avery, Jordan, Taylor, Morgan, Casey, Riley"></textarea></div><button class="tool-action" id="arrange">Arrange seats</button><div id="seatResult"></div>`,
-grades:()=>`<p class="muted">Calculate a score from points earned and points possible.</p><div class="field"><label>POINTS EARNED</label><input id="earned" type="number" min="0" step="any" placeholder="18"></div><div class="field"><label>POINTS POSSIBLE</label><input id="possible" type="number" min="0.01" step="any" placeholder="20"></div><button class="tool-action" id="calcGrade">Calculate grade</button><div id="gradeResult"></div>`,
-timer:()=>`<p class="muted">Set a time for your activity. The timer stays right here while you work.</p><div class="field"><label>MINUTES</label><input id="minutes" type="number" min="1" max="180" value="10"></div><div class="timer-display" id="timerDisplay">10:00</div><div style="text-align:center"><button class="tool-action" id="startTimer">Start timer</button> <button class="tool-action secondary" id="resetTimer">Reset</button></div><p class="muted" id="timerStatus" style="text-align:center">Ready when you are.</p>`,
-rubric:()=>`<p class="muted">Build a simple four-level rubric and print or copy it for your next assignment.</p><div class="field"><label>ASSIGNMENT</label><input id="assignment" placeholder="Research project"></div><div class="field"><label>CRITERION</label><input id="criterion" placeholder="Use of evidence"></div><div class="field"><label>WHAT DOES SUCCESS LOOK LIKE?</label><textarea id="success" placeholder="Uses relevant evidence to support ideas..."></textarea></div><button class="tool-action" id="buildRubric">Build rubric</button><div id="rubricResult"></div>`,
-noise:()=>`<p class="muted">A visual reminder for classroom voice levels. Microphone access is optional and stays in your browser.</p><div class="field"><label>CHOOSE A CLASSROOM VOICE LEVEL</label><select id="noiseLevel"><option value="0">Silent / independent work</option><option value="1">Whisper voices</option><option value="2" selected>Partner voices</option><option value="3">Group discussion</option><option value="4">Presentation / outside</option></select></div><div class="result" id="noiseLabel">Partner voices — just right for collaboration.</div><div class="meter"><div class="meter-fill" id="noiseFill"></div></div><button class="tool-action" id="listenNoise">Use microphone</button><p class="muted" id="noiseStatus">Microphone readings are processed locally and are not recorded.</p>`,
-exit:()=>`<p class="muted">Create a quick end-of-lesson reflection prompt students can answer before they leave.</p><div class="field"><label>LESSON TOPIC</label><input id="topic" placeholder="Fractions and equivalent values"></div><div class="field"><label>QUESTION STYLE</label><select id="exitStyle"><option value="reflect">Reflection</option><option value="check">Check for understanding</option><option value="confidence">Confidence check</option></select></div><button class="tool-action" id="makeExit">Create exit ticket</button><div id="exitResult"></div>`
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const splitNames = (value) => value.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean);
+const shuffle = (items) => {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
 };
-const names=()=>$('#names').value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean),shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]),safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.addEventListener('click',e=>{
-if(e.target.id==='makeGroups'){const a=shuffle(names()),n=Math.max(1,Math.min(30,Number($('#groupCount').value)||1));if(!a.length)return $('#groupResult').innerHTML='<div class="result">Add some names first.</div>';const g=Array.from({length:n},()=>[]);a.forEach((v,i)=>g[i%n].push(v));$('#groupResult').innerHTML='<div class="result">'+g.map((x,i)=>'<b>Group '+(i+1)+'</b>\n'+(x.length?x.map(safe).join(', '):'—')).join('\n\n')+'</div>'}
-if(e.target.id==='pick'){const a=names();$('#pickResult').innerHTML='<div class="result" style="font:28px var(--serif);text-align:center">'+(a.length?safe(a[Math.floor(Math.random()*a.length)]):'Add some names first.')+'</div>'}
-if(e.target.id==='arrange'){const a=shuffle(names());$('#seatResult').innerHTML=a.length?'<div class="result"><div class="seat-grid">'+a.map(x=>'<div class="seat">'+safe(x)+'</div>').join('')+'</div></div>':'<div class="result">Add some names first.</div>'}
-if(e.target.id==='calcGrade'){const a=Number($('#earned').value),b=Number($('#possible').value);if(!b||a<0||a>b)return $('#gradeResult').innerHTML='<div class="result">Enter a valid score (earned points cannot exceed possible points).</div>';const p=a/b*100,letter=p>=90?'A':p>=80?'B':p>=70?'C':p>=60?'D':'F';$('#gradeResult').innerHTML='<div class="result"><b style="font-size:30px">'+p.toFixed(1)+'%</b><br>Letter grade: '+letter+'</div>'}
-if(e.target.id==='buildRubric'){const a=$('#assignment').value||'Assignment',c=$('#criterion').value||'Criterion',s=$('#success').value||'Meets the learning goal';const html='<div class="result"><b>'+safe(a)+'</b><br><br>'+safe(c)+'<br><br>4 · Exceeds: '+safe(s)+'<br>3 · Meets: Demonstrates the expected skill consistently.<br>2 · Developing: Demonstrates the skill with some support.<br>1 · Beginning: Needs additional practice and guidance.</div>';$('#rubricResult').innerHTML=html+'<button class="tool-action secondary" id="copyRubric">Copy rubric</button>';$('#copyRubric').onclick=()=>navigator.clipboard?.writeText($('#rubricResult').innerText)}
-if(e.target.id==='makeExit'){const t=$('#topic').value||'today’s lesson',s=$('#exitStyle').value;const q=s==='reflect'?['What is one idea from '+t+' that you want to remember?','What is one question you still have?']:s==='check'?['Explain one important idea about '+t+' in your own words.','Show an example that demonstrates your understanding.']:['How confident do you feel about '+t+'? What would help you feel more confident?','Rate your understanding from 1–5 and explain your rating.'];$('#exitResult').innerHTML='<div class="result"><b>Before you go…</b><br><br>'+q.map((x,i)=>(i+1)+'. '+safe(x)).join('<br><br>')+'</div><button class="tool-action secondary" id="copyExit">Copy questions</button>';$('#copyExit').onclick=()=>navigator.clipboard?.writeText($('#exitResult').innerText)}
-if(e.target.id==='resetTimer'){if(window.pmTimer)clearInterval(window.pmTimer);$('#timerDisplay').textContent=(Number($('#minutes').value)||10)+':00';$('#timerStatus').textContent='Ready when you are.'}
+const result = (html) => '<div class="result">' + html + '</div>';
+const field = (label, id, placeholder, type='text') => '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" placeholder="'+placeholder+'"></div>';
+
+$('#year').textContent = new Date().getFullYear();
+const search = $('#toolSearch');
+const cards = $$('.tool-card');
+const filters = $$('.filter');
+let category = 'all';
+function filterTools() {
+  const q = search.value.trim().toLowerCase();
+  let visible = 0;
+  cards.forEach((card) => {
+    const match = (category === 'all' || card.dataset.category === category) && card.innerText.toLowerCase().includes(q);
+    card.hidden = !match;
+    if (match) visible++;
+  });
+  $('.no-results').hidden = visible > 0;
+}
+search.addEventListener('input', filterTools);
+filters.forEach((button) => button.addEventListener('click', () => {
+  filters.forEach((item) => item.classList.toggle('active', item === button));
+  category = button.dataset.filter;
+  filterTools();
+}));
+
+const nav = $('.nav');
+const menu = $('.menu-toggle');
+menu.addEventListener('click', () => {
+  nav.classList.toggle('open');
+  menu.setAttribute('aria-expanded', String(nav.classList.contains('open')));
 });
-let timerSeconds=0;function initTimer(){const update=()=>{const m=Math.floor(timerSeconds/60),s=timerSeconds%60;$('#timerDisplay').textContent=m+':'+String(s).padStart(2,'0')};$('#minutes').addEventListener('input',()=>{if(!window.pmTimer){timerSeconds=(Number($('#minutes').value)||1)*60;update()}});$('#startTimer').onclick=()=>{if(window.pmTimer){clearInterval(window.pmTimer);window.pmTimer=null;$('#startTimer').textContent='Resume';return}if(timerSeconds<=0)timerSeconds=(Number($('#minutes').value)||10)*60;$('#timerStatus').textContent='You’re doing great. Keep going.';$('#startTimer').textContent='Pause';window.pmTimer=setInterval(()=>{timerSeconds--;update();if(timerSeconds<=0){clearInterval(window.pmTimer);window.pmTimer=null;$('#timerStatus').textContent='Time is up. Nice work!';$('#startTimer').textContent='Start again';if('Notification'in window&&Notification.permission==='granted')new Notification('Pencilmark timer',{body:'Your activity time is up.'})}},1000)};$('#resetTimer').onclick=()=>{if(window.pmTimer)clearInterval(window.pmTimer);window.pmTimer=null;timerSeconds=(Number($('#minutes').value)||10)*60;update();$('#startTimer').textContent='Start timer';$('#timerStatus').textContent='Ready when you are.'};timerSeconds=(Number($('#minutes').value)||10)*60;update()}
-function initNoise(){const labels=['Silent / independent work','Whisper voices','Partner voices','Group discussion','Presentation / outside'];const descriptions=['A quiet space for focus.','Soft voices, just above a whisper.','A comfortable level for two-person collaboration.','Share ideas while keeping nearby groups in mind.','A voice that can reach the whole room.'];$('#noiseLevel').onchange=()=>{const n=Number($('#noiseLevel').value);$('#noiseLabel').textContent=labels[n]+' — '+descriptions[n];$('#noiseFill').style.width=(n*25)+'%'};$('#noiseLevel').dispatchEvent(new Event('change'));$('#listenNoise').onclick=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const ctx=new AudioContext(),src=ctx.createMediaStreamSource(stream),an=ctx.createAnalyser();src.connect(an);an.fftSize=256;const data=new Uint8Array(an.frequencyBinCount);$('#noiseStatus').textContent='Listening locally. Select Stop when finished.';$('#listenNoise').textContent='Stop microphone';let active=true;const draw=()=>{if(!active)return;an.getByteTimeDomainData(data);let sum=0;for(const v of data)sum+=(v-128)**2;const rms=Math.sqrt(sum/data.length),level=Math.max(0,Math.min(4,Math.floor(rms/5)));$('#noiseLevel').value=level;$('#noiseLevel').dispatchEvent(new Event('change'));window.noiseFrame=requestAnimationFrame(draw)};draw();$('#listenNoise').onclick=()=>{active=false;cancelAnimationFrame(window.noiseFrame);stream.getTracks().forEach(t=>t.stop());ctx.close();$('#listenNoise').textContent='Use microphone';$('#noiseStatus').textContent='Microphone off. No audio was recorded.'}}catch(err){$('#noiseStatus').textContent='Microphone access was unavailable. You can still choose a level manually.'}}}
+nav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => {
+  nav.classList.remove('open');
+  menu.setAttribute('aria-expanded', 'false');
+}));
+
+const modal = $('#modal');
+const content = $('#modalContent');
+let activeCleanup = null;
+function closeModal() {
+  if (activeCleanup) activeCleanup();
+  activeCleanup = null;
+  modal.hidden = true;
+  document.body.style.overflow = '';
+}
+$('.close-modal').addEventListener('click', closeModal);
+modal.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !modal.hidden) closeModal(); });
+
+const toolTitles = {
+  groups:'Group Maker', picker:'Random Picker', seating:'Seating Chart', grades:'Grade Calculator',
+  timer:'Lesson Timer', rubric:'Rubric Builder', noise:'Noise Meter', exit:'Exit Tickets',
+  attendance:'Attendance Tracker', roster:'Class List', schedule:'Daily Planner'
+};
+const tools = {
+  groups: () => '<p class="muted">Add names and choose the number of groups. Pencilmark spreads students as evenly as possible.</p><div class="field"><label for="names">STUDENT NAMES · ONE PER LINE</label><textarea id="names" placeholder="Avery&#10;Jordan&#10;Taylor&#10;Morgan"></textarea></div><div class="field"><label for="groupCount">NUMBER OF GROUPS</label><input id="groupCount" type="number" min="1" max="30" value="4"></div><button class="tool-action" id="makeGroups">Make groups</button><div id="groupResult" aria-live="polite"></div>',
+  picker: () => '<p class="muted">Give everyone a fair chance to share. Add your class list and pick a name.</p><div class="field"><label for="names">STUDENT NAMES · ONE PER LINE</label><textarea id="names" placeholder="Avery&#10;Jordan&#10;Taylor&#10;Morgan"></textarea></div><button class="tool-action" id="pick">Pick someone</button><div id="pickResult" aria-live="polite"></div>',
+  seating: () => '<p class="muted">Create a quick seating layout. Names are shuffled into a simple classroom grid.</p><div class="field"><label for="names">STUDENT NAMES</label><textarea id="names" placeholder="Avery, Jordan, Taylor, Morgan, Casey, Riley"></textarea></div><div class="field"><label for="seatColumns">SEATS PER ROW</label><select id="seatColumns"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div><button class="tool-action" id="arrange">Arrange seats</button><div id="seatResult" aria-live="polite"></div>',
+  grades: () => '<p class="muted">Calculate a percentage and letter grade from points earned and points possible.</p>'+field('POINTS EARNED','earned','18','number')+field('POINTS POSSIBLE','possible','20','number')+'<button class="tool-action" id="calcGrade">Calculate grade</button><div id="gradeResult" aria-live="polite"></div><p class="muted">Uses a standard scale: A 90%, B 80%, C 70%, D 60%, F below 60%.</p>',
+  timer: () => '<p class="muted">Set a time for your activity. The countdown continues while this window is open.</p>'+field('MINUTES','minutes','10','number')+'<div class="timer-display" id="timerDisplay">10:00</div><div style="text-align:center"><button class="tool-action" id="startTimer">Start timer</button> <button class="tool-action secondary" id="resetTimer">Reset</button></div><p class="muted" id="timerStatus" style="text-align:center" aria-live="polite">Ready when you are.</p>',
+  rubric: () => '<p class="muted">Create a simple four-level rubric that you can copy or print.</p>'+field('ASSIGNMENT','assignment','Research project')+field('CRITERION','criterion','Use of evidence')+'<div class="field"><label for="success">WHAT DOES SUCCESS LOOK LIKE?</label><textarea id="success" placeholder="Uses relevant evidence to support ideas..."></textarea></div><button class="tool-action" id="buildRubric">Build rubric</button><div id="rubricResult" aria-live="polite"></div>',
+  noise: () => '<p class="muted">A visual guide for classroom voice levels. Microphone access is optional; audio is analyzed locally and never recorded.</p><div class="field"><label for="noiseLevel">CLASSROOM VOICE LEVEL</label><select id="noiseLevel"><option value="0">Silent / independent work</option><option value="1">Whisper voices</option><option value="2" selected>Partner voices</option><option value="3">Group discussion</option><option value="4">Presentation / outside</option></select></div><div class="result" id="noiseLabel">Partner voices — just right for collaboration.</div><div class="meter"><div class="meter-fill" id="noiseFill"></div></div><button class="tool-action" id="listenNoise">Use microphone</button><p class="muted" id="noiseStatus" aria-live="polite">Microphone readings are processed locally and are not saved.</p>',
+  exit: () => '<p class="muted">Create a quick end-of-lesson reflection or understanding check.</p>'+field('LESSON TOPIC','topic','Fractions and equivalent values')+'<div class="field"><label for="exitStyle">QUESTION STYLE</label><select id="exitStyle"><option value="reflect">Reflection</option><option value="check">Check for understanding</option><option value="confidence">Confidence check</option></select></div><button class="tool-action" id="makeExit">Create exit ticket</button><div id="exitResult" aria-live="polite"></div>',
+  attendance: () => '<p class="muted">Mark attendance and copy a quick class summary. This list stays in this browser session only.</p><div class="field"><label for="attendanceNames">CLASS LIST · ONE NAME PER LINE</label><textarea id="attendanceNames" placeholder="Avery&#10;Jordan&#10;Taylor&#10;Morgan"></textarea></div><button class="tool-action" id="loadAttendance">Load class list</button><div id="attendanceList"></div><div id="attendanceSummary" aria-live="polite"></div>',
+  roster: () => '<p class="muted">Keep a handy class list in this browser. You can add names, remove them, and copy the roster.</p><div class="field"><label for="rosterInput">ADD STUDENTS · ONE NAME PER LINE</label><textarea id="rosterInput" placeholder="Avery&#10;Jordan&#10;Taylor"></textarea></div><button class="tool-action" id="saveRoster">Save class list on this device</button><div id="rosterResult" aria-live="polite"></div>',
+  schedule: () => '<p class="muted">Sketch out a classroom day with time blocks and activities. Copy the finished plan when you are done.</p><div class="field"><label for="scheduleDate">DATE</label><input id="scheduleDate" type="date"></div><div class="field"><label for="scheduleItems">ACTIVITIES · ONE PER LINE (TIME — ACTIVITY)</label><textarea id="scheduleItems" placeholder="8:30 — Morning meeting&#10;9:00 — Reading groups&#10;10:15 — Math workshop&#10;11:30 — Lunch"></textarea></div><button class="tool-action" id="buildSchedule">Format daily plan</button><div id="scheduleResult" aria-live="polite"></div>'
+};
+
+function openTool(name) {
+  $('#modalTitle').textContent = toolTitles[name];
+  content.innerHTML = tools[name]();
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+  activeCleanup = null;
+  if (name === 'timer') initTimer();
+  if (name === 'noise') initNoise();
+  if (name === 'roster') renderSavedRoster();
+}
+cards.forEach((card) => card.addEventListener('click', () => openTool(card.dataset.tool)));
+
+function show(id, html) { const target = $('#'+id); if (target) target.innerHTML = html; }
+function copyText(text, statusId) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) {
+    show(statusId, '<p class="muted">Copy is unavailable in this browser. You can select the text above and copy it manually.</p>');
+    return;
+  }
+  navigator.clipboard.writeText(text).then(() => show(statusId, '<p class="muted">Copied to clipboard.</p>')).catch(() => show(statusId, '<p class="muted">Copy was blocked. Please select and copy the text manually.</p>'));
+}
+
+document.addEventListener('click', (event) => {
+  const id = event.target.id;
+  if (id === 'makeGroups') {
+    const students = shuffle(splitNames($('#names').value));
+    const count = Math.max(1, Math.min(30, Number($('#groupCount').value) || 1));
+    if (!students.length) return show('groupResult', result('Add some names first.'));
+    if (count > students.length) return show('groupResult', result('Choose no more groups than students.'));
+    const groups = Array.from({length:count}, () => []);
+    students.forEach((student, i) => groups[i % count].push(student));
+    show('groupResult', result(groups.map((group,i) => '<b>Group '+(i+1)+'</b><br>'+group.map(escapeHTML).join(', ')).join('<br><br>')));
+  }
+  if (id === 'pick') {
+    const students = splitNames($('#names').value);
+    show('pickResult', result(students.length ? '<strong style="font:30px var(--serif)">'+escapeHTML(shuffle(students)[0])+'</strong>' : 'Add some names first.'));
+  }
+  if (id === 'arrange') {
+    const students = shuffle(splitNames($('#names').value));
+    const columns = Number($('#seatColumns').value);
+    show('seatResult', students.length ? result('<p class="muted">FRONT OF CLASSROOM</p><div class="seat-grid" style="grid-template-columns:repeat('+columns+',1fr)">'+students.map((name) => '<div class="seat">'+escapeHTML(name)+'</div>').join('')+'</div>') : result('Add some names first.'));
+  }
+  if (id === 'calcGrade') {
+    const earned = Number($('#earned').value), possible = Number($('#possible').value);
+    if ($('#earned').value === '' || $('#possible').value === '' || !Number.isFinite(earned) || !Number.isFinite(possible) || possible <= 0 || earned < 0 || earned > possible) return show('gradeResult', result('Enter valid points. Earned points must be between zero and the possible points.'));
+    const percent = earned / possible * 100;
+    const letter = percent >= 90 ? 'A' : percent >= 80 ? 'B' : percent >= 70 ? 'C' : percent >= 60 ? 'D' : 'F';
+    show('gradeResult', result('<b style="font-size:30px">'+percent.toFixed(1)+'%</b><br>Letter grade: '+letter));
+  }
+  if (id === 'buildRubric') {
+    const assignment = $('#assignment').value.trim() || 'Assignment';
+    const criterion = $('#criterion').value.trim() || 'Criterion';
+    const success = $('#success').value.trim() || 'Demonstrates the learning goal clearly.';
+    const rubric = assignment+'\n\n'+criterion+'\n4 · Exceeds: '+success+'\n3 · Meets: Demonstrates the expected skill consistently.\n2 · Developing: Demonstrates the skill with some support.\n1 · Beginning: Needs additional practice and guidance.';
+    show('rubricResult', result('<b>'+escapeHTML(assignment)+'</b><br><br>'+escapeHTML(criterion)+'<br><br>'+rubric.split('\n').slice(2).map(escapeHTML).join('<br>'))+'<button class="tool-action secondary" id="copyRubric">Copy rubric</button>');
+    $('#copyRubric').dataset.copy = rubric;
+  }
+  if (id === 'copyRubric') copyText(event.target.dataset.copy, 'rubricResult');
+  if (id === 'makeExit') {
+    const topic = $('#topic').value.trim() || 'today’s lesson';
+    const style = $('#exitStyle').value;
+    const questions = style === 'reflect'
+      ? ['What is one idea from '+topic+' that you want to remember?','What is one question you still have?']
+      : style === 'check'
+      ? ['Explain one important idea about '+topic+' in your own words.','Show an example that demonstrates your understanding.']
+      : ['How confident do you feel about '+topic+'? What would help you feel more confident?','Rate your understanding from 1–5 and explain your rating.'];
+    const text = 'BEFORE YOU GO…\n\n'+questions.map((q,i)=>(i+1)+'. '+q).join('\n\n');
+    show('exitResult', result('<b>Before you go…</b><br><br>'+questions.map((q,i)=>(i+1)+'. '+escapeHTML(q)).join('<br><br>'))+'<button class="tool-action secondary" id="copyExit">Copy questions</button>');
+    $('#copyExit').dataset.copy = text;
+  }
+  if (id === 'copyExit') copyText(event.target.dataset.copy, 'exitResult');
+  if (id === 'loadAttendance') loadAttendance();
+  if (id === 'saveRoster') saveRoster();
+  if (id === 'buildSchedule') buildSchedule();
+});
+
+function initTimer() {
+  let seconds = Math.max(1, Number($('#minutes').value) || 10) * 60;
+  let interval = null;
+  const display = () => { $('#timerDisplay').textContent = Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'); };
+  $('#minutes').addEventListener('input', () => { if (!interval) { seconds = Math.max(1, Number($('#minutes').value)||1)*60; display(); } });
+  $('#startTimer').addEventListener('click', () => {
+    if (interval) { clearInterval(interval); interval = null; $('#startTimer').textContent = 'Resume'; return; }
+    if (seconds <= 0) seconds = Math.max(1, Number($('#minutes').value)||10)*60;
+    $('#timerStatus').textContent = 'Activity in progress.';
+    $('#startTimer').textContent = 'Pause';
+    interval = setInterval(() => {
+      seconds--;
+      display();
+      if (seconds <= 0) {
+        clearInterval(interval); interval = null;
+        $('#timerStatus').textContent = 'Time is up. Nice work!';
+        $('#startTimer').textContent = 'Start again';
+      }
+    }, 1000);
+  });
+  $('#resetTimer').addEventListener('click', () => {
+    if (interval) clearInterval(interval);
+    interval = null; seconds = Math.max(1, Number($('#minutes').value)||10)*60;
+    display(); $('#startTimer').textContent = 'Start timer'; $('#timerStatus').textContent = 'Ready when you are.';
+  });
+  display();
+  activeCleanup = () => { if (interval) clearInterval(interval); };
+}
+function initNoise() {
+  const labels = ['Silent / independent work','Whisper voices','Partner voices','Group discussion','Presentation / outside'];
+  const descriptions = ['A quiet space for focus.','Soft voices, just above a whisper.','A comfortable level for two-person collaboration.','Share ideas while keeping nearby groups in mind.','A voice that can reach the whole room.'];
+  const update = () => {
+    const level = Number($('#noiseLevel').value);
+    $('#noiseLabel').textContent = labels[level]+' — '+descriptions[level];
+    $('#noiseFill').style.width = (level*25)+'%';
+  };
+  $('#noiseLevel').addEventListener('change', update); update();
+  $('#listenNoise').addEventListener('click', async () => {
+    if (activeCleanup && activeCleanup.noiseStop) { activeCleanup(); activeCleanup = null; return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+      const context = new AudioContext();
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      source.connect(analyser); analyser.fftSize = 256;
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      let running = true;
+      $('#listenNoise').textContent = 'Stop microphone';
+      $('#noiseStatus').textContent = 'Listening locally. Select Stop when finished.';
+      const draw = () => {
+        if (!running) return;
+        analyser.getByteTimeDomainData(data);
+        let sum = 0; for (const value of data) sum += (value-128)**2;
+        const rms = Math.sqrt(sum/data.length);
+        $('#noiseLevel').value = Math.max(0,Math.min(4,Math.floor(rms/5)));
+        update(); request = requestAnimationFrame(draw);
+      };
+      let request = requestAnimationFrame(draw);
+      const stop = () => { running=false; cancelAnimationFrame(request); stream.getTracks().forEach(t=>t.stop()); context.close(); $('#listenNoise').textContent='Use microphone'; $('#noiseStatus').textContent='Microphone off. No audio was recorded.'; };
+      stop.noiseStop = true; activeCleanup = stop;
+    } catch (error) {
+      $('#noiseStatus').textContent = 'Microphone access was unavailable. You can still choose a level manually.';
+    }
+  });
+}
+function loadAttendance() {
+  const students = splitNames($('#attendanceNames').value);
+  if (!students.length) return show('attendanceList', result('Add a class list first.'));
+  show('attendanceList', '<div class="attendance-list">'+students.map((name,i)=>'<label class="attendance-row"><span>'+escapeHTML(name)+'</span><select aria-label="Attendance for '+escapeHTML(name)+'" data-attendance><option value="Present">Present</option><option value="Absent">Absent</option><option value="Late">Late</option><option value="Excused">Excused</option></select></label>').join('')+'</div><button class="tool-action secondary" id="copyAttendance">Copy attendance summary</button>');
+  $('#copyAttendance').addEventListener('click', () => {
+    const rows = $$('#attendanceList [data-attendance]').map((select,i)=>students[i]+': '+select.value);
+    const summary = rows.join('\n');
+    copyText(summary, 'attendanceSummary');
+  });
+}
+function rosterRead() {
+  try { return JSON.parse(localStorage.getItem('pencilmark-roster') || '[]'); } catch { return []; }
+}
+function renderSavedRoster() {
+  const roster = rosterRead();
+  show('rosterResult', roster.length ? '<div class="result">'+roster.map((name,i)=>'<div class="attendance-row"><span>'+escapeHTML(name)+'</span><button class="tool-action secondary" data-remove-roster="'+i+'">Remove</button></div>').join('')+'</div><button class="tool-action secondary" id="copyRoster">Copy class list</button>' : '<p class="muted">No saved names on this device yet.</p>');
+  const copy = $('#copyRoster');
+  if (copy) copy.addEventListener('click', () => copyText(roster.join('\n'),'rosterResult'));
+}
+function saveRoster() {
+  const names = splitNames($('#rosterInput').value);
+  if (!names.length) return show('rosterResult','<p class="muted">Add at least one name first.</p>');
+  try { localStorage.setItem('pencilmark-roster', JSON.stringify([...new Set(names)])); renderSavedRoster(); }
+  catch { show('rosterResult','<p class="muted">This browser does not allow local storage. You can still use the other tools.</p>'); }
+}
+document.addEventListener('click', (event) => {
+  if (event.target.matches('[data-remove-roster]')) {
+    const roster = rosterRead(); roster.splice(Number(event.target.dataset.removeRoster),1);
+    localStorage.setItem('pencilmark-roster',JSON.stringify(roster)); renderSavedRoster();
+  }
+});
+function buildSchedule() {
+  const lines = $('#scheduleItems').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if (!lines.length) return show('scheduleResult',result('Add at least one activity.'));
+  const date = $('#scheduleDate').value;
+  const output = (date ? 'DAILY PLAN · '+date+'\n\n' : 'DAILY PLAN\n\n')+lines.join('\n');
+  show('scheduleResult',result('<b>'+escapeHTML(date ? 'Daily plan · '+date : 'Daily plan')+'</b><br><br>'+lines.map(escapeHTML).join('<br>'))+'<button class="tool-action secondary" id="copySchedule">Copy daily plan</button>');
+  $('#copySchedule').dataset.copy = output;
+}
+document.addEventListener('click', (event) => { if (event.target.id === 'copySchedule') copyText(event.target.dataset.copy,'scheduleResult'); });
