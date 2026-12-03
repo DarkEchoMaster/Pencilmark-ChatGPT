@@ -166,3 +166,41 @@ footer{background:#fff;border-color:#edf0f4}
  .hero{background:radial-gradient(ellipse at 80% 10%,#fff0dc 0,transparent 33%),radial-gradient(ellipse at 10% 90%,#e9f6ed 0,transparent 34%),#fff}
  .dashboard-sidebar{background:#fbfcfe}
 }
+
+/* Refined tool workspace: spacious, legible and comfortable on touch screens */
+.modal-backdrop{padding:clamp(10px,3vw,32px);background:rgba(27,39,55,.58);backdrop-filter:blur(5px)}
+.modal{width:min(900px,100%);max-height:min(92vh,1000px);padding:clamp(20px,3vw,34px);border:1px solid #e8edf2;border-radius:18px;box-shadow:0 30px 100px #15243b30}
+.modal-head{align-items:center;padding-bottom:22px}
+.modal-head h2{font-size:clamp(27px,4vw,36px);letter-spacing:-.8px}
+.modal-content{padding-top:24px}
+.modal-content>.muted,.modal-content>.tool-intro{max-width:680px;font-size:13px;line-height:1.8;color:#68758a;margin:0 0 22px}
+.modal-content .field{margin:17px 0}
+.modal-content .field label{font-size:10px;letter-spacing:.8px;color:#59677a}
+.modal-content .field input,.modal-content .field textarea,.modal-content .field select{min-height:46px;padding:13px 14px;border:1px solid #dfe6ed;border-radius:9px;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.modal-content .field textarea{min-height:120px;line-height:1.6}
+.modal-content .field input:focus,.modal-content .field textarea:focus,.modal-content .field select:focus{outline:none;border-color:#83a98c;box-shadow:0 0 0 3px #e8f2e9}
+.modal-content .tool-action{min-height:43px;padding:12px 18px;border-radius:9px;font-size:11px}
+.modal-content .tool-action.secondary{background:#edf4ee;color:#416c55;border:1px solid #dce9de}
+.modal-content .result{margin-top:22px;padding:20px;background:#f4f8f4;border:1px solid #e3ede4;border-radius:12px;color:#354d3c;white-space:normal;line-height:1.8}
+.output-heading{font:600 16px var(--sans);margin-bottom:12px;color:#304c38}
+.generated-copy{white-space:pre-wrap;font-size:13px;line-height:1.85;color:#45566a}
+.output-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #dfe9df}
+.tool-card{min-height:270px;padding:24px;border-radius:15px}
+.tool-card>b{font-size:16px}
+.tool-card p{font-size:12px;line-height:1.75}
+.tool-card:focus-visible,.filter:focus-visible,.dash-tab:focus-visible,.tool-action:focus-visible{outline:3px solid #a9c9ad;outline-offset:3px}
+@media(max-width:620px){
+ .modal-backdrop{padding:8px;align-items:end}
+ .modal{max-height:94vh;padding:20px 17px;border-radius:18px 18px 12px 12px}
+ .modal-content .field input,.modal-content .field textarea,.modal-content .field select{font-size:16px}
+ .tool-card{min-height:230px;padding:17px 14px}
+}
+@media print{
+ body *{visibility:hidden!important}
+ .modal,.modal *{visibility:visible!important}
+ .modal{position:absolute;inset:0;width:100%;max-height:none;overflow:visible;border:0;padding:0;box-shadow:none}
+ .modal-backdrop{position:absolute;background:#fff;padding:0;backdrop-filter:none}
+ .modal-head,.modal-content>.tool-intro,.modal-content>.muted,.modal-content>.field,.modal-content>.tool-action,.output-actions,.close-modal{display:none!important}
+ .modal-content{padding:0}
+ .modal-content .result{border:0;background:#fff;padding:0;margin:0}
+}
