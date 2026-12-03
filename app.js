@@ -258,3 +258,56 @@ function buildSchedule() {
   $('#copySchedule').dataset.copy = output;
 }
 document.addEventListener('click', (event) => { if (event.target.id === 'copySchedule') copyText(event.target.dataset.copy,'scheduleResult'); });
+
+
+// Dashboard tabs and locally saved teacher workspace
+const dashTabs = $$('.dash-tab');
+function setDashboardTab(name) {
+  dashTabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === name));
+  $$('.dash-panel').forEach((panel) => panel.classList.toggle('active', panel.dataset.panel === name));
+}
+dashTabs.forEach(tab => tab.addEventListener('click', () => setDashboardTab(tab.dataset.tab)));
+$$('[data-open-tab]').forEach(button => button.addEventListener('click', () => setDashboardTab(button.dataset.openTab)));
+const dashboardToolGrid = $('#dashboardToolGrid');
+if (dashboardToolGrid) {
+  cards.forEach(card => {
+    const clone = card.cloneNode(true);
+    clone.addEventListener('click', () => openTool(clone.dataset.tool));
+    dashboardToolGrid.appendChild(clone);
+  });
+}
+$$('[data-tool]').forEach(button => {
+  if (!button.classList.contains('tool-card')) button.addEventListener('click', () => openTool(button.dataset.tool));
+});
+const dashboardDate = $('#dashboardDate');
+if (dashboardDate) dashboardDate.textContent = new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'}).format(new Date());
+const weekStrip = $('#weekStrip');
+if (weekStrip) {
+  const today = new Date();
+  const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay()+6)%7));
+  weekStrip.innerHTML = Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return '<div class="week-day '+(d.toDateString()===today.toDateString()?'today':'')+'"><span>'+d.toLocaleDateString(undefined,{weekday:'short'})+'</span><b>'+d.getDate()+'</b></div>';}).join('');
+}
+function readStore(key,fallback=[]) { try { return JSON.parse(localStorage.getItem('pencilmark-'+key)||JSON.stringify(fallback)); } catch { return fallback; } }
+function writeStore(key,value) { try { localStorage.setItem('pencilmark-'+key,JSON.stringify(value)); return true; } catch { return false; } }
+let tasks = readStore('tasks');
+function renderTasks() {
+  const list=$('#taskList'); if(!list)return;
+  list.innerHTML=tasks.map((task,i)=>'<li><input type="checkbox" data-task-done="'+i+'" '+(task.done?'checked':'')+' aria-label="Mark task complete"><span class="'+(task.done?'done':'')+'">'+escapeHTML(task.text)+'</span><button class="task-remove" data-task-remove="'+i+'" aria-label="Remove task">×</button></li>').join('');
+  $('#taskCount').textContent=tasks.length ? tasks.filter(t=>!t.done).length+' tasks remaining · '+tasks.length+' total' : 'No tasks yet. Add one to get started.';
+}
+renderTasks();
+$('#taskForm')?.addEventListener('submit',event=>{event.preventDefault();const input=$('#taskInput');const text=input.value.trim();if(!text)return;tasks.push({text,done:false});writeStore('tasks',tasks);input.value='';renderTasks();});
+document.addEventListener('change',event=>{if(event.target.matches('[data-task-done]')){tasks[Number(event.target.dataset.taskDone)].done=event.target.checked;writeStore('tasks',tasks);renderTasks();}});
+document.addEventListener('click',event=>{if(event.target.matches('[data-task-remove]')){tasks.splice(Number(event.target.dataset.taskRemove),1);writeStore('tasks',tasks);renderTasks();}});
+$('#plannerDate')?.addEventListener('change',loadPlanner);
+function loadPlanner(){const date=$('#plannerDate')?.value;if(!date)return;const plans=readStore('plans',{});$('#plannerNotes').value=plans[date]||'';$('#plannerStatus').textContent='';}
+$('#plannerDate') && ($('#plannerDate').value=new Date().toISOString().slice(0,10),loadPlanner());
+$('#savePlanner')?.addEventListener('click',()=>{const date=$('#plannerDate').value;if(!date)return;const plans=readStore('plans',{});plans[date]=$('#plannerNotes').value;writeStore('plans',plans);$('#plannerStatus').textContent='Plan saved on this device.';});
+function renderClasses(){const classes=readStore('classes');const target=$('#classList');if(!target)return;target.innerHTML=classes.map((c,i)=>'<div class="saved-entry"><b>'+escapeHTML(c.name)+'</b><p>'+escapeHTML(c.students.join(', '))+'</p><button data-class-remove="'+i+'">Remove class</button></div>').join('')||'<p class="widget-foot">No class lists saved yet.</p>';}
+renderClasses();
+$('#saveClass')?.addEventListener('click',()=>{const name=$('#className').value.trim();const students=splitNames($('#classStudents').value);if(!name||!students.length)return;const list=readStore('classes');list.push({name,students});writeStore('classes',list);$('#className').value='';$('#classStudents').value='';renderClasses();});
+document.addEventListener('click',event=>{if(event.target.matches('[data-class-remove]')){const list=readStore('classes');list.splice(Number(event.target.dataset.classRemove),1);writeStore('classes',list);renderClasses();}});
+function renderResources(){const target=$('#resourceList');if(!target)return;const list=readStore('resources');target.innerHTML=list.map((r,i)=>'<div class="saved-entry"><b>'+escapeHTML(r.title)+'</b><p>'+escapeHTML(r.body)+'</p><button data-resource-remove="'+i+'">Remove</button></div>').join('')||'<p class="widget-foot">No saved resources yet.</p>';}
+renderResources();
+$('#saveResource')?.addEventListener('click',()=>{const title=$('#resourceTitle').value.trim();const body=$('#resourceBody').value.trim();if(!title||!body)return;const list=readStore('resources');list.unshift({title,body});writeStore('resources',list);$('#resourceTitle').value='';$('#resourceBody').value='';renderResources();});
+document.addEventListener('click',event=>{if(event.target.matches('[data-resource-remove]')){const list=readStore('resources');list.splice(Number(event.target.dataset.resourceRemove),1);writeStore('resources',list);renderResources();}});
