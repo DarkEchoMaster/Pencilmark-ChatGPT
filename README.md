@@ -15,6 +15,14 @@ A lightweight teacher productivity toolkit built as a static site for Cloudflare
 - Attendance Tracker — mark present, absent, late, or excused.
 - Class List — save a reusable roster locally on the current device.
 - Daily Planner — format a schedule of classroom activities.
+- Lesson Plan Builder — structure a lesson around a topic, goal, and time budget.
+- Worksheet Maker — draft printable practice prompts.
+- Quiz Builder — create quiz question outlines and an answer-key reminder.
+- Flashcard Creator — format terms and definitions into a study set.
+- Parent Message Builder — draft clear, respectful family communications.
+- Behavior Notes — format objective observations and follow-up notes.
+- Progress Snapshot — summarize entered assessment scores and next steps.
+- Vocabulary Builder — create a vocabulary study sheet with definition prompts.
 
 ## Privacy
 
