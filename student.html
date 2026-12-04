@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#11141c"><meta name="description" content="Pencilmark student workspace."><title>Pencilmark — Student workspace</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/app.css"></head>
+<body class="app-page" data-role="student">
+<div class="app-layout">
+  <aside class="app-sidebar" id="appSidebar">
+    <a class="app-brand" href="/"><span class="app-brand-mark">p.</span><span>Pencilmark</span></a>
+    <div class="app-school-switch"><small>YOUR SCHOOL</small><b id="schoolNameSide">Northstar Demo School</b><span>⌄</span></div>
+    <div class="app-user-card"><span class="app-user-avatar" id="userAvatar">A</span><div><b id="userNameSide">Alex Morgan</b><small id="userRoleSide">Student</small></div><span class="app-online-dot"></span></div>
+    <nav class="app-nav" id="appNav" aria-label="Workspace navigation"></nav>
+    <div class="app-sidebar-bottom"><div class="app-help-card"><b>Need a hand?</b><small>Your workspace is a work in progress. Explore the demo tools and send feedback.</small><a href="mailto:hello@pencilmark.xyz">Contact support ↗</a></div><a class="app-back-home" href="/">← Back to Pencilmark</a></div>
+  </aside>
+  <div class="app-main-wrap">
+    <header class="app-topbar"><button class="app-mobile-menu" id="appMobileMenu" aria-label="Open navigation">☰</button><div class="app-breadcrumb"><a href="/">Pencilmark</a><span>/</span><b id="appCrumb">STUDENT</b></div><div class="app-top-actions"><span class="app-demo-pill"><i></i> DEMO WORKSPACE</span><div class="app-switch-wrap"><button id="appSwitchButton" class="app-switch-button">Switch workspace <span>⌄</span></button><div class="app-switch-menu" id="appSwitchMenu" hidden><a href="/student.html">Student workspace</a><a href="/teacher.html">Teacher workspace</a><a href="/admin.html">Administrator workspace</a></div></div><button class="app-profile-button" id="appProfileButton" aria-label="Profile menu">A</button></div></header>
+    <main class="app-content"><div class="app-notice"><span>ⓘ</span><p><b>Prototype workspace.</b> Changes are saved in this browser only. Secure sign-in, school accounts and shared school data will be connected in the next backend phase.</p></div><div id="appView"></div></main>
+  </div>
+</div>
+<script src="/app-core.js"></script></body></html>
