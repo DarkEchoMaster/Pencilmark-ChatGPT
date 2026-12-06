@@ -15,6 +15,15 @@
   let db=read(),active="home",calendarOffset=0;db.calendarEvents=Array.isArray(db.calendarEvents)?db.calendarEvents:[];
   const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(db));return true}catch{return false}};
   const current=roles[role];
+  let apiMode=false,apiEvents=[],apiAssignments=[];
+  async function syncCalendar(){
+    try{
+      const me=await fetch("/api/auth/me",{credentials:"include"});if(!me.ok)return;
+      const payload=await me.json(),apiRole=payload.user?.role;if(apiRole!==(role==="admin"?"administrator":role))return;
+      const response=await fetch("/api/calendar",{credentials:"include"});if(!response.ok)return;
+      const data=await response.json();apiEvents=Array.isArray(data.events)?data.events:[];apiAssignments=Array.isArray(data.assignments)?data.assignments:[];apiMode=true;render(active);
+    }catch(error){console.warn("Pencilmark calendar sync unavailable; using preview data.",error)}
+  }
   $("#schoolNameSide").textContent=db.school;
   $("#userNameSide").textContent=current.name;$("#userRoleSide").textContent=current.label;$("#userAvatar").textContent=current.initial;$("#appProfileButton").textContent=current.initial;$("#appCrumb").textContent=config[role].crumb;
   $("#appNav").innerHTML='<div class="app-nav-label">WORKSPACE</div>'+config[role].nav.map(([id,icon,label])=>'<button data-nav="'+id+'" class="'+(id==="home"?"active":"")+'"><span>'+iconSvg(icon)+'</span>'+label+'</button>').join("")+'<div class="app-nav-label">ACCOUNT</div><button data-nav="profile"><span>'+iconSvg("settings")+'</span>Profile & settings</button>';
@@ -25,7 +34,10 @@
   const className=id=>db.classes.find(c=>c.id===id)?.name||"Class";
   const studentAssignments=()=>db.assignments.map(a=>{const s=db.submissions.find(x=>x.assignmentId===a.id&&x.student===current.name);return {...a,submission:s}}).sort((a,b)=>(a.due||"").localeCompare(b.due||""));
   const isoDate=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
-  function calendarEvents(){return [...db.assignments.filter(a=>a.due).map(a=>({id:"assignment-"+a.id,title:a.title,date:a.due,type:"Assignment",detail:className(a.classId)})),...db.calendarEvents.map(e=>({...e,type:e.type||"Event"}))].sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
+  function calendarEvents(){
+    const remote=apiMode?[...apiAssignments.map(x=>({id:"assignment-"+x.id,title:x.title,date:String(x.starts_at||"").slice(0,10),type:"Assignment",detail:x.class_name||"Class"})),...apiEvents.map(x=>({id:x.id,title:x.title,date:String(x.starts_at||"").slice(0,10),type:x.event_type==="personal"?"Personal reminder":x.event_type==="class_event"?"Class event":"School event",detail:x.class_name||x.creator||"School calendar"}))]:[...db.assignments.filter(x=>x.due).map(x=>({id:"assignment-"+x.id,title:x.title,date:x.due,type:"Assignment",detail:className(x.classId)})),...db.calendarEvents.map(x=>({...x,type:x.type||"Event"}))];
+    return remote.sort((x,y)=>String(x.date).localeCompare(String(y.date)))
+  }
   function calendarWidget(){const today=isoDate(new Date()),upcoming=calendarEvents().filter(e=>e.date>=today).slice(0,3);return card("YOUR SCHEDULE","Coming up",'<div class="app-widget-agenda">'+(upcoming.length?upcoming.map(e=>'<div class="app-widget-agenda-row"><time>'+esc(new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"}).format(new Date(e.date+"T12:00:00")))+'</time><div><b>'+esc(e.title)+'</b><small>'+esc(e.type)+' · '+esc(e.detail||"School calendar")+'</small></div></div>').join(""):'<div class="app-empty">Your upcoming schedule is clear.</div>')+'</div><button class="app-widget-link" data-go="calendar">Open calendar <span>↗</span></button>')}
   function calendar(){const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+calendarOffset);const year=base.getFullYear(),month=base.getMonth(),monthLabel=new Intl.DateTimeFormat(undefined,{month:"long",year:"numeric"}).format(base),first=new Date(year,month,1).getDay(),days=new Date(year,month+1,0).getDate(),today=isoDate(new Date()),events=calendarEvents(),byDate={};events.forEach(e=>(byDate[e.date]??=[]).push(e));let cells="";for(let i=0;i<first;i++)cells+='<div class="app-calendar-cell outside" aria-hidden="true"></div>';for(let day=1;day<=days;day++){const date=isoDate(new Date(year,month,day)),list=byDate[date]||[];cells+='<button type="button" class="app-calendar-cell '+(date===today?"today ":"")+(list.length?"has-events":"")+'" data-cal-date="'+date+'" aria-label="'+date+(list.length?", "+list.length+" events":"")+'"><span class="app-calendar-day">'+day+'</span>'+(list.length?'<span class="app-calendar-dots">'+list.slice(0,3).map(()=>'<i></i>').join("")+'</span><small>'+list.length+' item'+(list.length===1?"":"s")+'</small>':'')+'</button>'}
     const monthEvents=events.filter(e=>e.date.slice(0,7)===year+"-"+String(month+1).padStart(2,"0"));
@@ -89,7 +101,18 @@
   });
   $("#appView").addEventListener("submit",e=>{
     e.preventDefault();const form=e.target,data=new FormData(form);
-    if(form.id==="calendarEventForm"){const title=String(data.get("title")||"").trim(),date=String(data.get("date")||"");if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast("Add an event title and valid date.");return}db.calendarEvents.push({id:"event-"+Date.now(),title,date,type:String(data.get("type")||"School event"),detail:current.name,createdBy:current.name});save();render("calendar");toast("Event added to this demo calendar.");}
+    if(form.id==="calendarEventForm"){
+      const title=String(data.get("title")||"").trim(),date=String(data.get("date")||"");
+      if(!title||!/\\d{4}-\\d{2}-\\d{2}/.test(date)){toast("Add an event title and valid date.");return}
+      if(apiMode){
+        (async()=>{try{
+          const response=await fetch("/api/calendar",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({title,starts_at:new Date(date+"T09:00:00").toISOString(),event_type:role==="student"?"personal":"school_event"})});
+          const result=await response.json();if(!response.ok)throw new Error(result.error||"Could not save calendar event.");
+          const refresh=await fetch("/api/calendar",{credentials:"include"});if(!refresh.ok)throw new Error("Event saved, but the calendar could not refresh.");
+          const latest=await refresh.json();apiEvents=latest.events||[];apiAssignments=latest.assignments||[];render("calendar");toast("Event saved to your shared school calendar.");
+        }catch(error){toast(error.message||"Calendar save failed.");}})();
+      }else{db.calendarEvents.push({id:"event-"+Date.now(),title,date,type:String(data.get("type")||"School event"),detail:current.name,createdBy:current.name});save();render("calendar");toast("Event added to this browser's preview calendar.");}
+    }
     if(form.id==="classForm"){const students=String(data.get("students")||"").split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);db.classes.push({id:"c-"+Date.now(),name:String(data.get("name")).trim(),subject:String(data.get("subject")).trim(),grade:String(data.get("grade")),teacher:current.name,students,createdAt:Date.now()});save();render("classes");toast("Class created.");}
     if(form.id==="assignmentForm"){db.assignments.push({id:"a-"+Date.now(),title:String(data.get("title")).trim(),classId:String(data.get("classId")),due:String(data.get("due")),description:String(data.get("description")),points:Math.max(1,Number(data.get("points"))||10)});save();render("assignments");toast("Assignment published to the demo workspace.");}
     if(form.id==="submissionForm"){db.submissions.push({id:"s-"+Date.now(),assignmentId:form.dataset.assignment,student:current.name,body:String(data.get("body")).trim(),score:null,status:"submitted"});save();render("assignments");toast("Your work has been submitted in this browser.");}
