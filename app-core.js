@@ -103,7 +103,7 @@
     e.preventDefault();const form=e.target,data=new FormData(form);
     if(form.id==="calendarEventForm"){
       const title=String(data.get("title")||"").trim(),date=String(data.get("date")||"");
-      if(!title||!/\\d{4}-\\d{2}-\\d{2}/.test(date)){toast("Add an event title and valid date.");return}
+      if(!title||!/\d{4}-\d{2}-\d{2}/.test(date)){toast("Add an event title and valid date.");return}
       if(apiMode){
         (async()=>{try{
           const response=await fetch("/api/calendar",{method:"POST",credentials:"include",headers:{"content-type":"application/json"},body:JSON.stringify({title,starts_at:new Date(date+"T09:00:00").toISOString(),event_type:role==="student"?"personal":"school_event"})});
