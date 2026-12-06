@@ -126,4 +126,5 @@
   $("#appMobileMenu").addEventListener("click",()=>$("#appSidebar").classList.toggle("open"));
   $("#appProfileButton").addEventListener("click",()=>render("profile"));
   render("home");
+  syncCalendar();
 })();
