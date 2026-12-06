@@ -36,7 +36,7 @@
     renderNavigation(); renderHome(); renderClasses(); renderAssignments(); renderGrades(); renderAdmin(); showTab("home");
   }
   function renderNavigation(){
-    const labels={home:"⌂|Home",classes:"▦|My classes",work:"▤|Assignments",games:"✧|Learning games",grades:"▥|Grades & progress",classroom:"◉|Classroom tools",admin:"⚙|Administration"};
+    const labels={home:"Home",classes:"My classes",work:"Assignments",games:"Learning games",grades:"Grades & progress",classroom:"Classroom tools",admin:"Administration"};
     $("#platformNav").innerHTML=tabsByRole[role].map(t=>'<button data-platform-tab="'+t+'">'+labels[t].split("|")[0]+' <span>'+labels[t].split("|")[1]+'</span></button>').join("");
     $$("#platformNav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.platformTab)));
   }
