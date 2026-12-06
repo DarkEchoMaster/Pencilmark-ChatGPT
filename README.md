@@ -1,39 +1,51 @@
 # Pencilmark
 
-A lightweight teacher productivity toolkit built as a static site for Cloudflare Pages.
+A classroom and school workspace for students, teachers, administrators, and (planned) guardians.
 
-## Teacher tools
+## Current state
 
-- Group Maker — distribute students into balanced groups.
-- Random Picker — choose a student at random.
-- Seating Chart — create a simple shuffled classroom layout.
-- Grade Calculator — calculate percentage and letter grades.
-- Lesson Timer — run a classroom activity countdown.
-- Rubric Builder — create and copy a four-level rubric.
-- Noise Meter — optional local microphone-based voice-level visualizer; no audio is recorded.
-- Exit Tickets — generate reflection and understanding-check prompts.
-- Attendance Tracker — mark present, absent, late, or excused.
-- Class List — save a reusable roster locally on the current device.
-- Daily Planner — format a schedule of classroom activities.
-- Lesson Plan Builder — structure a lesson around a topic, goal, and time budget.
-- Worksheet Maker — draft printable practice prompts.
-- Quiz Builder — create quiz question outlines and an answer-key reminder.
-- Flashcard Creator — format terms and definitions into a study set.
-- Parent Message Builder — draft clear, respectful family communications.
-- Behavior Notes — format objective observations and follow-up notes.
-- Progress Snapshot — summarize entered assessment scores and next steps.
-- Vocabulary Builder — create a vocabulary study sheet with definition prompts.
+The existing student, teacher, and administrator workspaces still include local-only demo data. The connected backend foundation is being introduced separately so the prototype workflows are not mistaken for production school records.
 
-## Privacy
+## Cloudflare Pages setup
 
-Pencilmark is a static frontend. Student names and classroom information are processed in the browser. The Class List tool stores its roster in local browser storage on the device; it is not uploaded to a Pencilmark server. Microphone access is optional and audio is analyzed locally, never recorded or transmitted.
+1. Create a Cloudflare D1 database named `pencilmark-db`.
+2. In the Pages project settings, add a D1 binding named **DB** pointing to that database.
+3. Run `migrations/0001_school_platform.sql` against the database using Wrangler or the Cloudflare dashboard.
+4. Deploy this repository to Cloudflare Pages. The API is served from `/api/*`.
+5. Open `/api/health`; it should return `{"ok":true,"service":"Pencilmark API","database":"connected"}`.
+6. Open `/account.html` to register the first school administrator or teacher account.
 
-## Deploy to Cloudflare Pages
+### Local migration command
 
-Connect this GitHub repository to Cloudflare Pages:
-- Production branch: `main`
-- Framework preset: `None`
-- Build command: leave blank
-- Build output directory: `/` (repository root)
+```bash
+npx wrangler d1 execute pencilmark-db --remote --file=migrations/0001_school_platform.sql
+```
 
-Add `pencilmark.xyz` as a custom domain in the Pages project settings. DNS for the domain must be managed by the same Cloudflare account.
+### Optional file storage
+
+Create an R2 bucket named `pencilmark-school-files` and add a Pages R2 binding named **FILES**. The database already has resource metadata tables; authenticated upload/download endpoints and retention controls must be completed before storing real student work.
+
+## API currently included
+
+- `GET /api/health`
+- `POST /api/auth/register` — creates a school and its first administrator or teacher
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET /api/auth/me`
+- `GET /api/school/overview` — administrator and teacher access
+- `GET|POST /api/classes`
+- `GET|POST /api/assignments`
+- `GET|POST /api/announcements`
+
+Sessions use HttpOnly, Secure, SameSite=Lax cookies. Passwords are hashed with PBKDF2-SHA-256. The API uses school-scoped queries and role checks. This is an initial backend foundation, not yet a complete school information system.
+
+## Planned integration phases
+
+- Complete roster invitations, student/guardian onboarding, class enrollment, submissions, grading, attendance, calendar, notifications, curriculum, and audit review APIs.
+- Connect the current workspace UI to the authenticated API and replace sample/local data with school-scoped records.
+- Add R2 file upload/download with strict type/size limits, private object access, and retention controls.
+- Add Google Workspace and Microsoft 365 OAuth, OneRoster, and LTI 1.3 integrations.
+- Add accessible AI teaching/study tools with educator controls, content provenance, and school privacy settings.
+- Complete privacy, accessibility, security, backup, and school deployment reviews before real student data is used.
+
+Never place API secrets or service credentials in frontend JavaScript. Configure secrets and bindings in Cloudflare.
