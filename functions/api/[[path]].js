@@ -98,6 +98,25 @@ export async function onRequest({request,env}) {
     await writeAudit(env,user,"class.created","class",classId);
     return json({class:{id:classId,name,subject,grade_band:grade,teacher_id:user.id}},201);
   }
+  if(path==="calendar"&&method==="GET") {
+    const events=await env.DB.prepare("SELECT ce.id,ce.class_id,ce.title,ce.starts_at,ce.ends_at,ce.event_type,ce.created_by,u.display_name AS creator,c.name AS class_name FROM calendar_events ce JOIN users u ON u.id=ce.created_by LEFT JOIN classes c ON c.id=ce.class_id WHERE ce.school_id=? AND (ce.class_id IS NULL OR EXISTS(SELECT 1 FROM enrollments e WHERE e.class_id=ce.class_id AND e.user_id=?) OR c.teacher_id=?) AND (ce.event_type!='personal' OR ce.created_by=?) ORDER BY ce.starts_at ASC LIMIT 500").bind(user.school_id,user.id,user.id,user.id).all();
+    const assignments=await env.DB.prepare("SELECT a.id,a.class_id,a.title,a.due_at AS starts_at,'assignment' AS event_type,c.name AS class_name FROM assignments a JOIN classes c ON c.id=a.class_id WHERE a.school_id=? AND a.status='published' AND a.due_at IS NOT NULL AND (?='administrator' OR c.teacher_id=? OR EXISTS(SELECT 1 FROM enrollments e WHERE e.class_id=c.id AND e.user_id=?)) ORDER BY a.due_at ASC LIMIT 500").bind(user.school_id,user.role,user.id,user.id).all();
+    return json({events:events.results,assignments:assignments.results});
+  }
+  if(path==="calendar"&&method==="POST") {
+    const data=await body(request);if(!data)return fail("Invalid request body.");
+    const title=String(data.title||"").trim(),startsAt=String(data.starts_at||"").trim(),endsAt=String(data.ends_at||"").trim()||null,classId=String(data.class_id||"")||null;
+    const parsed=Date.parse(startsAt),endParsed=endsAt?Date.parse(endsAt):null;
+    if(title.length<2||title.length>120||!startsAt||!Number.isFinite(parsed)||(endsAt&&(!Number.isFinite(endParsed)||endParsed<parsed)))return fail("Enter an event title and valid start/end date.");
+    const personal=["student","guardian"].includes(user.role);
+    if(personal&&(data.event_type!=="personal"||classId))return fail("Students and guardians can add personal reminders only.",403);
+    if(!personal&&!["administrator","teacher"].includes(user.role))return fail("You do not have permission to create calendar events.",403);
+    if(classId){const cls=await env.DB.prepare("SELECT id FROM classes WHERE id=? AND school_id=? AND (?='administrator' OR teacher_id=?)").bind(classId,user.school_id,user.role,user.id).first();if(!cls)return fail("Class not found or not permitted.",404);}
+    const eventId=id(),eventType=personal?"personal":(classId?"class_event":"school_event");
+    await env.DB.prepare("INSERT INTO calendar_events(id,school_id,class_id,created_by,title,starts_at,ends_at,event_type) VALUES(?,?,?,?,?,?,?,?)").bind(eventId,user.school_id,classId,user.id,title,new Date(parsed).toISOString(),endsAt?new Date(endParsed).toISOString():null,eventType).run();
+    await writeAudit(env,user,"calendar_event.created","calendar_event",eventId);
+    return json({event:{id:eventId,title,starts_at:new Date(parsed).toISOString(),ends_at:endsAt?new Date(endParsed).toISOString():null,event_type:eventType,class_id:classId}},201);
+  }
   if(path==="assignments"&&method==="GET") {
     const rows=await env.DB.prepare("SELECT a.id,a.class_id,a.title,a.instructions,a.due_at,a.points_possible,a.status,a.created_at,c.name AS class_name FROM assignments a JOIN classes c ON c.id=a.class_id WHERE a.school_id=? AND (?='administrator' OR c.teacher_id=? OR EXISTS(SELECT 1 FROM enrollments e WHERE e.class_id=c.id AND e.user_id=?)) ORDER BY a.due_at").bind(user.school_id,user.role,user.id,user.id).all();
     return json({assignments:rows.results});
